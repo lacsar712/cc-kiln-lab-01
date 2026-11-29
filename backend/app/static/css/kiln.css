@@ -87,6 +87,8 @@ html, body {
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .err { color: var(--bad); margin: 8px 0; }
 .okmsg { color: var(--ok); margin: 8px 0; }
+.fold { color: var(--warn); font-weight: 600; }
+.archive { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; margin-top: 16px; }
 .login-shell {
   min-height: 100vh; display: grid; place-items: center; padding: 24px;
 }

@@ -67,6 +67,7 @@ def 提交(payload: dict) -> dict:
             (编号, 入窑编号, 硬度, 色差, 结论, 现, 备注),
         )
         conn.execute("UPDATE 入窑批 SET 状态=? WHERE 编号=?", ("已出", 入窑编号))
+        入窑服.释放窑位(conn, 批["窑位"])
         conn.execute(
             "UPDATE 坯批 SET 状态=? WHERE 编号=?", ("已出", 批["坯批编号"])
         )

@@ -49,6 +49,7 @@ def 入匣(payload: dict) -> dict:
             (编号, 入窑编号, 原因, 现, "待处置", 备注),
         )
         conn.execute("UPDATE 入窑批 SET 状态=? WHERE 编号=?", ("旁路", 入窑编号))
+        入窑服.释放窑位(conn, 批["窑位"])
         conn.execute(
             "UPDATE 坯批 SET 状态=? WHERE 编号=?", ("旁路", 批["坯批编号"])
         )

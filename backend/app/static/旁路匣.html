@@ -46,10 +46,21 @@ async function boot() {
     el("label", {}, ["备注", el("input", { id: "备注" })]),
   ]);
   const box = el("div");
+  const 匣盒 = el("div", { className: "archive" });
   async function reload() {
     const rows = await api("/api/旁路");
     box.innerHTML="";
     box.append(table(["编号","入窑","原因","状态","入匣于"], rows.map((r)=>[r.编号,r.入窑编号,r.原因,chip(r.状态),r.入匣于])));
+    // 匣钵旁路账册（只读归档）：重复装载折叠影，与正式旁路匣分账。
+    const 影 = await api("/api/匣钵");
+    匣盒.innerHTML="";
+    匣盒.append(
+      el("h2", { text: "匣钵折叠影归档（只读 · 与旁路匣分账）" }),
+      table(["窑位","并入首装","重复编号","折叠命运","入影于"],
+        影.map((r)=>[r.窑位, r.入窑编号, r.重复编号,
+          el("span", { className: "fold", text: r.折叠命运 }), r.入影于])),
+      el("p", { className: "hint", text: `折叠影合计 ${影.length} 笔，不进待检、不计窑位占用。` })
+    );
   }
   app.innerHTML="";
   app.append(el("h2",{text:"裂窑旁路匣"}), form,
@@ -66,7 +77,15 @@ async function boot() {
         try{ await api("/api/夹具/色差旁路",{method:"POST",body:"{}"}); msg.className="okmsg"; msg.textContent="夹具旁路完成"; reload(); }
         catch(e){ msg.className="err"; msg.textContent=e.message; }
       }}),
-    ]), msg, box);
+      el("button",{className:"btn", text:"夹具·同窑位双装", onclick: async ()=>{
+        try{
+          const r = await api("/api/夹具/同窑位双装",{method:"POST",body:"{}"});
+          msg.className = r.折叠 ? "okmsg" : "err";
+          msg.textContent = `同窑位双装 → ${r.折叠命运}`;
+          reload();
+        }catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }}),
+    ]), msg, box, 匣盒);
   await reload();
 }
 boot().catch((e)=>{document.getElementById("app").textContent=e.message;});

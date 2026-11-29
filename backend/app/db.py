@@ -12,9 +12,11 @@ from pathlib import Path
 
 def 连接() -> sqlite3.Connection:
     数据目录.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(库路径)
+    conn = sqlite3.connect(库路径, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # 两路争窑时让后来者等待写锁而非立即报库锁。
+    conn.execute("PRAGMA busy_timeout = 15000")
     return conn
 
 
@@ -89,6 +91,26 @@ CREATE TABLE IF NOT EXISTS 操作痕 (
   对象 TEXT NOT NULL,
   详情 TEXT NOT NULL,
   发生于 TEXT NOT NULL
+);
+-- 窑火快照表锁：每个窑位至多一条“占”态首装指纹，是同窑位幂等的唯一写口凭证。
+CREATE TABLE IF NOT EXISTS 窑位指纹 (
+  窑位 TEXT PRIMARY KEY,
+  入窑编号 TEXT NOT NULL,
+  状态 TEXT NOT NULL,
+  首装于 TEXT NOT NULL,
+  FOREIGN KEY (入窑编号) REFERENCES 入窑批(编号)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS 窑位指纹_占锁
+  ON 窑位指纹(窑位) WHERE 状态='占';
+-- 匣钵旁路账册（只增只读归档）：重复装载折叠影，与正式簿/旁路匣分流，不进待检。
+CREATE TABLE IF NOT EXISTS 匣钵影 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  窑位 TEXT NOT NULL,
+  入窑编号 TEXT NOT NULL,
+  重复编号 TEXT NOT NULL,
+  折叠命运 TEXT NOT NULL,
+  入影于 TEXT NOT NULL,
+  FOREIGN KEY (入窑编号) REFERENCES 入窑批(编号)
 );
 """
 

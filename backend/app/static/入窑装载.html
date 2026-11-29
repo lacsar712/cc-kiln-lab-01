@@ -50,13 +50,30 @@ async function boot() {
   async function reload() {
     const rows = await api("/api/入窑");
     box.innerHTML="";
-    box.append(table(["编号","坯批","工艺","窑位","峰值","状态","装载于","操作"], rows.map((r)=>[
-      r.编号, r.坯批编号, r.工艺编号, r.窑位, String(r.实测峰值), chip(r.状态), r.装载于,
+    box.append(table(["编号","坯批","工艺","窑位","峰值","状态","折叠命运","装载于","操作"], rows.map((r)=>[
+      r.编号, r.坯批编号, r.工艺编号, r.窑位, String(r.实测峰值), chip(r.状态),
+      el("span", { className: r.折叠 ? "fold" : "hint", text: r.折叠命运 || "首装在窑，无折叠" }),
+      r.装载于,
       el("button",{className:"btn", text:"标待检", onclick: async ()=>{
         try{ await api(`/api/入窑/${r.编号}/待检`,{method:"POST",body:"{}"}); reload(); }
         catch(e){ msg.className="err"; msg.textContent=e.message; }
       }})
     ])));
+    // 入窑列表详情卡片：匣柱占号与入窑回执同票可读，折叠成败中文可见。
+    const 卡区 = el("div", { className: "grid" });
+    rows.slice(0, 12).forEach((r) => {
+      卡区.appendChild(el("div", { className: "card" }, [
+        el("h3", { text: `入窑回执 ${r.编号}` }),
+        el("div", { className: "v", text: `窑位（匣柱占号）：${r.窑位}` }),
+        el("p", { text: `坯批：${r.坯批编号} · 工艺：${r.工艺编号}` }),
+        el("p", { text: `状态：${r.状态} · 峰值：${r.实测峰值}` }),
+        el("p", {
+          className: r.折叠 ? "okmsg" : "hint",
+          text: `折叠命运：${r.折叠命运 || "首装在窑，无折叠"}` + (r.折叠 ? `（折叠 ${r.折叠次数} 笔）` : ""),
+        }),
+      ]));
+    });
+    box.appendChild(卡区);
   }
   const tools = el("div", { className: "row" }, [
     el("button", { className: "btn", text: "夹具·正常装载", onclick: async ()=>{
@@ -67,6 +84,14 @@ async function boot() {
       const r = await api("/api/夹具/峰值不足",{method:"POST",body:"{}"});
       msg.className = r.结果==="已拦住" ? "okmsg" : "err";
       msg.textContent = `${r.结果}: ${r.错误||""}`;
+    }}),
+    el("button", { className: "btn primary", text: "夹具·同窑位双装", onclick: async ()=>{
+      try{
+        const r = await api("/api/夹具/同窑位双装",{method:"POST",body:"{}"});
+        msg.className = r.折叠 ? "okmsg" : "err";
+        msg.textContent = `同窑位双装 → ${r.折叠命运}（回执 ${r.折叠回执.编号}）`;
+        reload();
+      }catch(e){ msg.className="err"; msg.textContent=e.message; }
     }}),
   ]);
   app.innerHTML="";

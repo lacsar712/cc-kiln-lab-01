@@ -22,6 +22,7 @@ from app.services import 目录 as 目录服
 from app.services import 窑位 as 窑位服
 from app.services import 硬度尺 as 硬度尺服
 from app.services import 报表 as 报表服
+from app.services import 匣钵 as 匣钵服
 
 静态目录 = Path(__file__).resolve().parent / "static"
 COOKIE = "kiln_session"
@@ -343,6 +344,25 @@ def api_夹具峰值():
     if err:
         return err
     return jsonify(夹具服.造峰值不足())
+
+
+@app.post("/api/夹具/同窑位双装")
+def api_夹具双装():
+    err = _护()
+    if err:
+        return err
+    try:
+        return jsonify(夹具服.造同窑位双装())
+    except ValueError as exc:
+        return jsonify({"错误": str(exc)}), 400
+
+
+@app.get("/api/匣钵")
+def api_匣钵():
+    err = _护()
+    if err:
+        return err
+    return jsonify(匣钵服.列表())
 
 
 
