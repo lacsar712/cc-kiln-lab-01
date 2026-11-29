@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>入窑装载 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill" href="/">总览</a>
+    <a class="pill" href="/坯批名册">坯批</a>
+    <a class="pill" href="/工艺曲线">工艺</a>
+    <a class="pill active" href="/入窑装载">入窑</a>
+    <a class="pill" href="/旁路匣">旁路</a>
+    <a class="pill" href="/出窑贯验">贯验</a>
+    <a class="pill" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const msg = el("p");
+  const [坯批, 工艺] = await Promise.all([api("/api/坯批?状态=待装"), api("/api/工艺")]);
+  const 坯选 = el("select", { id: "坯批编号" }, 坯批.map((r)=>el("option",{value:r.编号, text:`${r.编号} ${r.釉系}`})));
+  const 工选 = el("select", { id: "工艺编号" }, 工艺.filter(r=>r.状态==="启用").map((r)=>el("option",{value:r.编号, text:`${r.编号} ${r.名称}`})));
+  const form = el("div", { className: "form" }, [
+    el("label", {}, ["入窑编号", el("input", { id: "编号" })]),
+    el("label", {}, ["坯批", 坯选]),
+    el("label", {}, ["工艺", 工选]),
+    el("label", {}, ["窑位", el("input", { id: "窑位", value: "窑位-东二" })]),
+    el("label", {}, ["实测峰值", el("input", { id: "实测峰值", type: "number", value: "1240" })]),
+  ]);
+  const box = el("div");
+  async function reload() {
+    const rows = await api("/api/入窑");
+    box.innerHTML="";
+    box.append(table(["编号","坯批","工艺","窑位","峰值","状态","装载于","操作"], rows.map((r)=>[
+      r.编号, r.坯批编号, r.工艺编号, r.窑位, String(r.实测峰值), chip(r.状态), r.装载于,
+      el("button",{className:"btn", text:"标待检", onclick: async ()=>{
+        try{ await api(`/api/入窑/${r.编号}/待检`,{method:"POST",body:"{}"}); reload(); }
+        catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }})
+    ])));
+  }
+  const tools = el("div", { className: "row" }, [
+    el("button", { className: "btn", text: "夹具·正常装载", onclick: async ()=>{
+      try{ await api("/api/夹具/正常",{method:"POST",body:"{}"}); msg.className="okmsg"; msg.textContent="夹具正常已装"; reload(); }
+      catch(e){ msg.className="err"; msg.textContent=e.message; }
+    }}),
+    el("button", { className: "btn", text: "夹具·峰值不足", onclick: async ()=>{
+      const r = await api("/api/夹具/峰值不足",{method:"POST",body:"{}"});
+      msg.className = r.结果==="已拦住" ? "okmsg" : "err";
+      msg.textContent = `${r.结果}: ${r.错误||""}`;
+    }}),
+  ]);
+  app.innerHTML="";
+  app.append(el("h2",{text:"入窑装载"}), form,
+    el("button",{className:"btn primary", text:"装载入窑", onclick: async ()=>{
+      try{
+        await api("/api/入窑",{method:"POST", body: JSON.stringify({
+          编号: 编号.value, 坯批编号: 坯批编号.value, 工艺编号: 工艺编号.value,
+          窑位: 窑位.value, 实测峰值: Number(实测峰值.value),
+        })});
+        msg.className="okmsg"; msg.textContent="装载成功"; reload();
+      }catch(e){ msg.className="err"; msg.textContent=e.message; }
+    }}), tools, msg, box);
+  await reload();
+}
+boot().catch((e)=>{document.getElementById("app").textContent=e.message;});
+
+  </script>
+</body>
+</html>

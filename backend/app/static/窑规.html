@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>窑规 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill" href="/">总览</a>
+    <a class="pill" href="/坯批名册">坯批</a>
+    <a class="pill" href="/工艺曲线">工艺</a>
+    <a class="pill" href="/入窑装载">入窑</a>
+    <a class="pill" href="/旁路匣">旁路</a>
+    <a class="pill" href="/出窑贯验">贯验</a>
+    <a class="pill active" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const msg = el("p");
+  const box = el("div");
+  async function reload() {
+    const rows = await api("/api/窑规");
+    box.innerHTML="";
+    box.append(table(["键","值","说明","操作"], rows.map((r)=>[
+      r.键, r.值, r.说明,
+      el("button",{className:"btn", text:"改值", onclick: async ()=>{
+        const v = prompt("新值", r.值);
+        if (v==null) return;
+        try{
+          await api("/api/窑规",{method:"POST", body: JSON.stringify({ 键: r.键, 值: v })});
+          msg.className="okmsg"; msg.textContent="已更新"; reload();
+        }catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }})
+    ])));
+  }
+  app.innerHTML="";
+  app.append(el("h2",{text:"窑规门槛"}), el("p",{className:"hint", text:"峰值、色差、硬度、窑位互斥、旁路禁贯验等开关。"}), msg, box);
+  await reload();
+}
+boot().catch((e)=>{document.getElementById("app").textContent=e.message;});
+
+  </script>
+</body>
+</html>

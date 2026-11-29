@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>总览 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill active" href="/">总览</a>
+    <a class="pill" href="/坯批名册">坯批</a>
+    <a class="pill" href="/工艺曲线">工艺</a>
+    <a class="pill" href="/入窑装载">入窑</a>
+    <a class="pill" href="/旁路匣">旁路</a>
+    <a class="pill" href="/出窑贯验">贯验</a>
+    <a class="pill" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const [水位, 近痕, 说明] = await Promise.all([
+    api("/api/水位"), api("/api/近痕"), api("/api/说明"),
+  ]);
+  app.innerHTML = "";
+  app.append(
+    el("section", { className: "grid" }, [
+      el("div", { className: "card" }, [el("h3", { text: "待装坯批" }), el("div", { className: "v", text: String(水位.待装坯批) })]),
+      el("div", { className: "card" }, [el("h3", { text: "在窑批" }), el("div", { className: "v", text: String(水位.在窑批) })]),
+      el("div", { className: "card" }, [el("h3", { text: "旁路待处置" }), el("div", { className: "v", text: String(水位.旁路待处置) })]),
+      el("div", { className: "card" }, [el("h3", { text: "已出窑检" }), el("div", { className: "v", text: String(水位.已出窑检) })]),
+      el("div", { className: "card" }, [el("h3", { text: "启用工艺" }), el("div", { className: "v", text: String(水位.启用工艺) })]),
+      el("div", { className: "card" }, [el("h3", { text: "齐套灯" }), el("div", { className: "v" }, [chip(水位.齐套灯)])]),
+    ]),
+    el("p", { className: "hint", text: `${说明.产品} · ${说明.领域}/${说明.子方向} · ${说明.主链}` }),
+    el("h2", { text: "窑位占用" }),
+    table(["窑位", "批数"], (水位.窑位占用 || []).map((r) => [r.窑位, String(r.数)])),
+    el("h2", { text: "近痕" }),
+    table(["动作", "对象", "详情", "时间"], 近痕.map((r) => [r.动作, r.对象, r.详情, r.发生于])),
+  );
+}
+boot().catch((e) => { document.getElementById("app").textContent = e.message; });
+
+  </script>
+</body>
+</html>

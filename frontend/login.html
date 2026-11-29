@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>登录 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <div class="login-shell">
+    <form class="login-card" id="form">
+      <h1>窑火台</h1>
+      <p>其他垂类 · 其他 · 陶瓷窑次离线台账</p>
+      <div class="form" style="border:none;padding:0;margin:18px 0;">
+        <label>账号<input name="账号" value="admin" autocomplete="username" /></label>
+        <label>密码<input name="密码" type="password" value="123456" autocomplete="current-password" /></label>
+      </div>
+      <button class="btn primary" style="width:100%">进入窑台</button>
+      <p class="hint" id="msg"></p>
+    </form>
+  </div>
+  <script src="/static/js/common.js"></script>
+  <script>
+    document.getElementById("form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const msg = document.getElementById("msg");
+      try {
+        await api("/api/登录", {
+          method: "POST",
+          body: JSON.stringify({ 账号: fd.get("账号"), 密码: fd.get("密码") }),
+        });
+        location.href = "/";
+      } catch (e) {
+        msg.className = "err";
+        msg.textContent = e.message || "登录失败";
+      }
+    });
+  </script>
+</body>
+</html>

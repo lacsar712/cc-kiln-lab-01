@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>工艺曲线 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill" href="/">总览</a>
+    <a class="pill" href="/坯批名册">坯批</a>
+    <a class="pill active" href="/工艺曲线">工艺</a>
+    <a class="pill" href="/入窑装载">入窑</a>
+    <a class="pill" href="/旁路匣">旁路</a>
+    <a class="pill" href="/出窑贯验">贯验</a>
+    <a class="pill" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const msg = el("p");
+  const form = el("div", { className: "form" }, [
+    el("label", {}, ["编号", el("input", { id: "编号" })]),
+    el("label", {}, ["名称", el("input", { id: "名称" })]),
+    el("label", {}, ["峰值温度", el("input", { id: "峰值温度", type: "number", value: "1240" })]),
+    el("label", {}, ["保温分钟", el("input", { id: "保温分钟", type: "number", value: "40" })]),
+    el("label", {}, ["升温斜率", el("input", { id: "升温斜率", type: "number", step: "0.1", value: "2.2" })]),
+    el("label", {}, ["最低硬度", el("input", { id: "最低硬度", type: "number", step: "0.1", value: "7.0" })]),
+  ]);
+  const box = el("div");
+  async function reload() {
+    const rows = await api("/api/工艺");
+    box.innerHTML = "";
+    box.append(table(["编号","名称","峰值","保温","斜率","硬度门槛","状态","操作"], rows.map((r) => [
+      r.编号, r.名称, String(r.峰值温度), String(r.保温分钟), String(r.升温斜率), String(r.最低硬度), chip(r.状态),
+      el("button", { className: "btn", text: r.状态==="启用"?"停用":"启用", onclick: async () => {
+        try {
+          await api(`/api/工艺/${r.编号}/状态`, { method:"POST", body: JSON.stringify({ 状态: r.状态==="启用"?"停用":"启用" })});
+          reload();
+        } catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }})
+    ])));
+  }
+  app.innerHTML="";
+  app.append(el("h2",{text:"工艺曲线"}), form,
+    el("button",{className:"btn primary", text:"新建工艺", onclick: async () => {
+      try {
+        await api("/api/工艺",{method:"POST", body: JSON.stringify({
+          编号: 编号.value, 名称: 名称.value, 峰值温度: Number(峰值温度.value),
+          保温分钟: Number(保温分钟.value), 升温斜率: Number(升温斜率.value), 最低硬度: Number(最低硬度.value),
+        })});
+        msg.className="okmsg"; msg.textContent="已建"; reload();
+      } catch(e){ msg.className="err"; msg.textContent=e.message; }
+    }}), msg, box);
+  await reload();
+}
+boot().catch((e)=>{document.getElementById("app").textContent=e.message;});
+
+  </script>
+</body>
+</html>

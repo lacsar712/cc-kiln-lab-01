@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>旁路匣 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill" href="/">总览</a>
+    <a class="pill" href="/坯批名册">坯批</a>
+    <a class="pill" href="/工艺曲线">工艺</a>
+    <a class="pill" href="/入窑装载">入窑</a>
+    <a class="pill active" href="/旁路匣">旁路</a>
+    <a class="pill" href="/出窑贯验">贯验</a>
+    <a class="pill" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const msg = el("p");
+  const 入窑 = await api("/api/入窑");
+  const 可选 = 入窑.filter((r)=>["在窑","待检"].includes(r.状态));
+  const 选 = el("select", { id: "入窑编号" }, 可选.map((r)=>el("option",{value:r.编号, text:`${r.编号} ${r.窑位}`})));
+  const form = el("div", { className: "form" }, [
+    el("label", {}, ["旁路编号", el("input", { id: "编号" })]),
+    el("label", {}, ["入窑批", 选]),
+    el("label", {}, ["原因", el("input", { id: "原因", value: "裂纹" })]),
+    el("label", {}, ["备注", el("input", { id: "备注" })]),
+  ]);
+  const box = el("div");
+  async function reload() {
+    const rows = await api("/api/旁路");
+    box.innerHTML="";
+    box.append(table(["编号","入窑","原因","状态","入匣于"], rows.map((r)=>[r.编号,r.入窑编号,r.原因,chip(r.状态),r.入匣于])));
+  }
+  app.innerHTML="";
+  app.append(el("h2",{text:"裂窑旁路匣"}), form,
+    el("div",{className:"row"},[
+      el("button",{className:"btn primary", text:"入匣", onclick: async ()=>{
+        try{
+          await api("/api/旁路",{method:"POST", body: JSON.stringify({
+            编号: 编号.value, 入窑编号: 入窑编号.value, 原因: 原因.value, 备注: 备注.value,
+          })});
+          msg.className="okmsg"; msg.textContent="已入匣"; reload();
+        }catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }}),
+      el("button",{className:"btn", text:"夹具·色差旁路", onclick: async ()=>{
+        try{ await api("/api/夹具/色差旁路",{method:"POST",body:"{}"}); msg.className="okmsg"; msg.textContent="夹具旁路完成"; reload(); }
+        catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }}),
+    ]), msg, box);
+  await reload();
+}
+boot().catch((e)=>{document.getElementById("app").textContent=e.message;});
+
+  </script>
+</body>
+</html>

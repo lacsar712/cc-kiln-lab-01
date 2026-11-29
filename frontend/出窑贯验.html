@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>出窑贯验 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill" href="/">总览</a>
+    <a class="pill" href="/坯批名册">坯批</a>
+    <a class="pill" href="/工艺曲线">工艺</a>
+    <a class="pill" href="/入窑装载">入窑</a>
+    <a class="pill" href="/旁路匣">旁路</a>
+    <a class="pill active" href="/出窑贯验">贯验</a>
+    <a class="pill" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const msg = el("p");
+  const 入窑 = await api("/api/入窑");
+  const 可选 = 入窑.filter((r)=>["在窑","待检"].includes(r.状态));
+  const 选 = el("select", { id: "入窑编号" }, 可选.map((r)=>el("option",{value:r.编号, text:`${r.编号}`})));
+  const form = el("div", { className: "form" }, [
+    el("label", {}, ["贯验编号", el("input", { id: "编号" })]),
+    el("label", {}, ["入窑批", 选]),
+    el("label", {}, ["硬度", el("input", { id: "硬度", type: "number", step: "0.1", value: "7.2" })]),
+    el("label", {}, ["色差", el("input", { id: "色差", type: "number", step: "0.1", value: "1.0" })]),
+  ]);
+  const snap = el("pre", { className: "card" });
+  const box = el("div");
+  async function reload() {
+    const rows = await api("/api/贯验");
+    box.innerHTML="";
+    box.append(table(["编号","入窑","硬度","色差","结论","检于"], rows.map((r)=>[r.编号,r.入窑编号,String(r.硬度),String(r.色差),chip(r.结论),r.检于])));
+  }
+  app.innerHTML="";
+  app.append(el("h2",{text:"出窑硬度贯验"}), form,
+    el("div",{className:"row"},[
+      el("button",{className:"btn primary", text:"提交贯验", onclick: async ()=>{
+        try{
+          await api("/api/贯验",{method:"POST", body: JSON.stringify({
+            编号: 编号.value, 入窑编号: 入窑编号.value, 硬度: Number(硬度.value), 色差: Number(色差.value),
+          })});
+          msg.className="okmsg"; msg.textContent="贯验合格入账"; reload();
+        }catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }}),
+      el("button",{className:"btn", text:"对拍当前入窑", onclick: async ()=>{
+        try{
+          const r = await api(`/api/对拍/${入窑编号.value}`);
+          snap.textContent = JSON.stringify(r, null, 2);
+        }catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }}),
+    ]), msg, snap, box);
+  await reload();
+}
+boot().catch((e)=>{document.getElementById("app").textContent=e.message;});
+
+  </script>
+</body>
+</html>

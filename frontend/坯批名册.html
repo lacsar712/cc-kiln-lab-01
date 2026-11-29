@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>坯批名册 · 窑火台</title>
+  <link rel="stylesheet" href="/static/css/kiln.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="name">窑火台</div>
+        <div class="sub">坯批 · 工艺 · 入窑 · 旁路 · 贯验</div>
+      </div>
+    </div>
+    <nav class="pills">
+    <a class="pill" href="/">总览</a>
+    <a class="pill active" href="/坯批名册">坯批</a>
+    <a class="pill" href="/工艺曲线">工艺</a>
+    <a class="pill" href="/入窑装载">入窑</a>
+    <a class="pill" href="/旁路匣">旁路</a>
+    <a class="pill" href="/出窑贯验">贯验</a>
+    <a class="pill" href="/窑规">窑规</a>
+    </nav>
+    <button id="btnLogout" class="ghost">注销</button>
+  </header>
+  <main class="wrap" id="app">
+    <p class="hint">加载中…</p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+
+async function boot() {
+  await ensureAuth();
+  const app = document.getElementById("app");
+  const msg = el("p", { id: "msg" });
+  const form = el("div", { className: "form" }, [
+    el("label", {}, ["编号", el("input", { id: "编号" })]),
+    el("label", {}, ["釉系", el("input", { id: "釉系", value: "青瓷" })]),
+    el("label", {}, ["泥料", el("input", { id: "泥料", value: "高岭泥" })]),
+    el("label", {}, ["件数", el("input", { id: "件数", type: "number", value: "10" })]),
+    el("label", {}, ["备注", el("input", { id: "备注" })]),
+  ]);
+  const box = el("div");
+  async function reload() {
+    const rows = await api("/api/坯批");
+    box.innerHTML = "";
+    box.append(table(["编号", "釉系", "泥料", "件数", "状态", "操作"], rows.map((r) => [
+      r.编号, r.釉系, r.泥料, String(r.件数), chip(r.状态),
+      el("button", { className: "btn", text: "停用", onclick: async () => {
+        try { await api(`/api/坯批/${r.编号}/停用`, { method: "POST", body: "{}" }); msg.className="okmsg"; msg.textContent="已停用"; reload(); }
+        catch(e){ msg.className="err"; msg.textContent=e.message; }
+      }})
+    ])));
+  }
+  const btn = el("button", { className: "btn primary", text: "新建坯批", onclick: async () => {
+    try {
+      await api("/api/坯批", { method: "POST", body: JSON.stringify({
+        编号: document.getElementById("编号").value,
+        釉系: document.getElementById("釉系").value,
+        泥料: document.getElementById("泥料").value,
+        件数: Number(document.getElementById("件数").value),
+        备注: document.getElementById("备注").value,
+      })});
+      msg.className="okmsg"; msg.textContent="已建"; reload();
+    } catch(e){ msg.className="err"; msg.textContent=e.message; }
+  }});
+  app.innerHTML = "";
+  app.append(el("h2", { text: "坯批名册" }), form, btn, msg, box);
+  await reload();
+}
+boot().catch((e) => { document.getElementById("app").textContent = e.message; });
+
+  </script>
+</body>
+</html>
